@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sus Out</title>
+    <style>
+        :root {
+            /* Claude-inspired Palette */
+            --primary: #c2410c; /* Deep Red/Orange for text/strong elements */
+            --accent: #fb923c; /* Primary Button Orange */
+            --ai-color: #dc2626; /* Strong Red for AI loss/incorrect */
+            --human-color: #16a34a; /* Dark Green for Human win/correct */
+            --bg-gradient: linear-gradient(135deg, #fef08a 0%, #fed7aa 50%, #fecaca 100%); /* Body background */
+            --card-bg: #ffffff; /* White Cards */
+            --card-border: #fdba74; /* Orange border for container */
+            --button-hover: #f59e0b; /* Yellow/Orange for hover */
+            --header-bg: #fef3c7; /* Light Yellow for clue buttons/headers */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--primary); /* Main text color */
+        }
+
+        /* Containers */
+        #game-container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 4px solid var(--card-border);
+            padding: 30px 40px; /* Increased padding */
+            overflow: hidden;
+        }
+
+        .hidden { display: none; }
+
+        /* Typography */
+        h1 {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 800;
+            /* Using gradient for title */
+            background: linear-gradient(135deg, #f97316, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        h3 { margin-bottom: 15px; color: var(--primary); font-size: 1.5rem; }
+
+        .scene-display { 
+            font-size: 6rem; /* Bigger emoji */
+            text-align: center; 
+            letter-spacing: 15px; 
+            margin: 30px 0; 
+            background: var(--header-bg); 
+            padding: 30px; 
+            border-radius: 18px; 
+            border: 1px solid var(--card-border);
+        }
+
+        .sub-text { font-size: 1.1rem; color: #7f8c8d; text-align: center; margin-bottom: 25px; }
+
+        /* Rule Box Styles */
+        .rule-text { 
+            text-align: left; 
+            padding: 20px; 
+            border-radius: 16px; 
+            margin-bottom: 20px; 
+            margin-top: 20px; 
+            font-size: 1.05rem;
+            border: 2px dashed #fcd34d; /* Use a light yellow dash border */
+            color: #4a4a4a; /* Darker text for readability */
+            background: #fffbeb; /* Very light yellow for rules */
+        }
+        
+        /* Grid Layouts */
+        .clue-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); /* slightly wider buttons */
+            gap: 15px; 
+            margin-bottom: 20px; 
+        }
+
+        /* Interactive Elements */
+        button { 
+            padding: 16px 24px; /* Larger padding */
+            border: none; 
+            border-radius: 16px; /* Larger radius */
+            cursor: pointer; 
+            font-size: 1.1rem; 
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            width: 100%; 
+            font-weight: 600; 
+        }
+        button:active { transform: scale(0.98); }
+        button:disabled { background-color: #d1d5db !important; cursor: not-allowed; color: #9ca3af !important; }
+
+        .btn-primary { 
+            background-color: var(--accent); 
+            color: white; 
+            margin-top: 20px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary:hover:not(:disabled) { background-color: var(--button-hover); }
+
+        .btn-clue { 
+            background-color: var(--header-bg); 
+            color: var(--primary); 
+            border: 2px solid transparent; 
+            font-weight: 500;
+            box-shadow: none;
+        }
+        .btn-clue.selected { 
+            border-color: var(--human-color); 
+            background-color: #dcfce7; /* Light green background */
+            font-weight: bold; 
+            box-shadow: 0 0 10px rgba(22, 163, 74, 0.3);
+        }
+        .btn-clue:hover:not(.selected):not(:disabled) { background-color: #fce7b0; }
+
+        .btn-choice { 
+            background-color: #f3f4f6; 
+            margin-bottom: 12px; 
+            text-align: left; 
+            color: #4b5563; /* Darker grey text for choices */
+            border: 1px solid #e5e7eb;
+        }
+        .btn-choice:hover:not(:disabled) { background-color: #e5e7eb; }
+
+        /* Menu */
+        .theme-btn { 
+            background: white; 
+            border: 1px solid #d1d5db; 
+            margin-bottom: 12px; 
+            padding: 20px; 
+            text-align: left; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-weight: bold;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+        .theme-btn:hover { 
+            border-color: var(--accent); 
+            color: var(--primary); 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+
+        /* Results & Split Screen */
+        .comparison-container { display: flex; gap: 20px; margin-top: 30px; }
+        .result-box { flex: 1; padding: 25px; border-radius: 16px; font-size: 1rem; }
+
+        .human-box { 
+            background-color: #ecfdf5; /* Very light green */
+            border: 2px solid var(--human-color);
+        }
+        .ai-box { 
+            background-color: #fef2f2; /* Very light red */
+            border: 2px solid var(--ai-color); 
+        }
+
+        /* Progress Bar */
+        .progress-bar { width: 100%; height: 16px; background: #e5e7eb; border-radius: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--human-color); width: 0%; transition: width 0.3s; }
+
+        /* Utility Button */
+        #btn-go-to-menu { 
+            position: absolute; 
+            top: 25px; 
+            right: 25px; 
+            padding: 10px 18px; 
+            width: auto; 
+            font-size: 0.9rem; 
+            background-color: #f3f4f6; 
+            color: #4b5563; 
+            border-radius: 10px;
+        }
+        #btn-go-to-menu:hover { background-color: #e5e7eb; }
+    </style>
+</head>
+<body>
+
+<audio id="sound-click" src="https://www.soundjay.com/buttons/button-click-01.wav" preload="auto"></audio>
+<audio id="sound-win" src="https://www.soundjay.com/human/applause-01.wav" preload="auto"></audio>
+<audio id="sound-fail" src="https://www.soundjay.com/misc/fail-buzzer-02.wav" preload="auto"></audio>
+
+<div id="game-container">
+    <button id="btn-go-to-menu" onclick="confirmGoToMenu()" class="hidden">🏠 Back to Menu</button>
+
+    <div id="screen-start">
+        <h1>🕵️ Sus Out</h1>
+        <p class="sub-text">Welcome to Sus Out, the game where <strong>Human Intuition</strong> takes on <strong>AI Logic</strong>.</p>
+        
+        <h3 style="color: var(--accent); margin-top: 30px;">Game Rules (How to Play)</h3>
+        <div class="rule-text">
+            <ul>
+                <li>You and the AI investigate a social scene (Level 1-3).</li>
+                <li>You select <strong>2 clues</strong> from the available list.</li>
+                <li>The AI chooses its own technically plausible clues.</li>
+                <li>The party who guesses the correct answer gets <strong>one point</strong>.</li>
+                <li>Win the case by outperforming the AI across all 3 levels!</li>
+            </ul>
+        </div>
+        
+        <button id="btn-start-game" class="btn-primary">Start Investigation</button>
+    </div>
+
+    <div id="screen-menu" class="hidden">
+        <h1>Case Files</h1>
+        <p class="sub-text">Select a theme to begin your investigation and teach the AI about human complexity.</p>
+        <h3>Select a Case File:</h3>
+        <div id="theme-list">
+            </div>
+    </div>
+
+    <div id="screen-game" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        
+        <div id="scene-section">
+            <h3 id="level-title"></h3>
+            <div class="scene-display" id="scene-emojis"></div>
+            <p id="scene-question"></p>
+        </div>
+
+        <div id="phase-clues">
+            <p class="sub-text">Select 2 clues to investigate (The AI is choosing its own clues now...):</p>
+            <div class="clue-grid" id="clue-container"></div>
+            <button id="btn-confirm-clues" class="btn-primary" disabled>Analyze Clues</button>
+        </div>
+
+        <div id="phase-deduction" class="hidden">
+            <p style="font-weight: bold; color: var(--primary);">Your Chosen Evidence:</p>
+            <div id="revealed-clues" style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px dashed #ccc;"></div>
+            <p class="sub-text">Based on your clues, what is the answer?</p>
+            <div id="choices-container"></div>
+        </div>
+    </div>
+
+    <div id="screen-result" class="hidden">
+        <h2 style="text-align: center;">Analysis Complete</h2>
+        
+        <div class="comparison-container">
+            <div class="result-box human-box">
+                <strong>🧑 Your Deduction</strong>
+                <p id="human-reasoning"></p>
+                <div id="human-score-indicator"></div>
+            </div>
+            <div class="result-box ai-box">
+                <strong>🤖 AI Deduction</strong>
+                <p id="ai-reasoning"></p>
+                <div id="ai-score-indicator"></div>
+            </div>
+        </div>
+
+        <div style="margin-top: 25px; padding: 15px; background: var(--header-bg); border-radius: 10px;">
+            <strong>Cognitive Gap Analysis:</strong>
+            <p id="analysis-text" style="font-size: 0.95rem; color: #555;"></p>
+        </div>
+
+        <button id="btn-next-level" class="btn-primary">Next Level ➡️</button>
+    </div>
+
+    <div id="screen-end" class="hidden">
+        <h1>Case Closed!</h1>
+        <div style="text-align: center; margin: 30px;">
+            <div id="final-verdict-icon" style="font-size: 4rem;"></div>
+            <h2 id="final-verdict" style="margin-bottom: 5px;"></h2>
+            <p>Final Score: <strong>Human</strong> <span id="final-human-score"></span> vs. <strong>AI</strong> <span id="final-ai-score"></span></p>
+            <div id="badge-container"></div>
+        </div>
+        
+        <div id="case-takeaway" style="margin-top: 30px; padding: 20px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 12px;">
+            <h3 id="takeaway-title" style="color: var(--primary); margin-top: 0;"></h3>
+            <p id="takeaway-text" style="font-size: 1.05rem; color: #4a4a4a;"></p>
+        </div>
+
+        <button onclick="location.reload()" class="btn-primary">Back to Menu</button>
+    </div>
+</div>
+
+<script>
+    // --- AUDIO & UTILITIES ---
+    const soundClick = document.getElementById('sound-click');
+    const soundWin = document.getElementById('sound-win');
+    const soundFail = document.getElementById('sound-fail');
+
+    function playSound(soundElement) {
+        soundElement.currentTime = 0;
+        soundElement.play().catch(e => console.log("Sound error:", e)); 
+    }
+
+    // Attach click sound to all major buttons globally
+    document.addEventListener('click', (e) => {
+        if (e.target.tagName === 'BUTTON' && !e.target.disabled) {
+            playSound(soundClick);
+        }
+    });
+
+    // --- DATA STRUCTURES (Expanded) ---
+    const themes = [
+        { id: 0, title: "Theory of Mind", icon: "🧠" },
+        { id: 1, title: "Implicit Norms", icon: "📏" },
+        { id: 2, title: "Cultural Context", icon: "🌍" },
+        { id: 3, title: "Counterfactual Thinking", icon: "🤔" },
+        { id: 4, title: "Common Sense", icon: "💡" }
+    ];
+
+    // CONCISE TAKEAWAYS for the end screen
+    const finalTakeaways = {
+        0: { title: "Theory of Mind", text: "AI struggles to predict human feelings or intent by reading **subtle social cues**, often taking context at face value." },
+        1: { title: "Implicit Norms", text: "AI often fails when evaluating scenarios that rely on **unstated social rules** or **unwritten etiquette**, which vary by context." },
+        2: { title: "Cultural Context", text: "AI struggles with nuances like **social hierarchy** or **culturally specific gestures**, often defaulting to a literal interpretation." },
+        3: { title: "Counterfactual Thinking", text: "Unlike humans, AI finds it difficult to reason about *what might have been* (the 'what if'), often focusing only on *linear outcomes*." },
+        4: { title: "Common Sense", text: "AI frequently misses **obvious situational context** that humans take for granted, overcomplicating simple cause-and-effect." },
+    };
+
+
+    const gameData = {
+        // --- THEME 0: THEORY OF MIND (Birthday Party Scene) ---
+        0: [ 
+            { level: 1, title: "Easy: The Party", emojis: "🎂 🥳 🎈", question: "What is the general mood?", clues: [{ id: 1, label: "Face 1", info: "Person is smiling widely." }, { id: 2, label: "Object", info: "A cake with candles." }, { id: 3, label: "Background", info: "Bright lighting." }, { id: 4, label: "Sound", info: "Loud music playing." }], choices: ["A celebration", "A funeral", "A business meeting", "A fight"], correct: 0, ai: { choice: 0, reasoning: "I detected cake and balloons. Statistical probability suggests celebration.", correct: true }, analysis: "Both AI and Human easily identify overt symbols like cakes." },
+            { level: 2, title: "Intermediate: The Gift", emojis: "🎁 👦😐 👵😊", question: "How does the boy feel about the gift?", clues: [{ id: 1, label: "Boy's Mouth", info: "Flat line, no smile." }, { id: 2, label: "Grandma", info: "Smiling expectantly." }, { id: 3, label: "The Gift", info: "It is a pair of socks." }, { id: 4, label: "Timing", info: "The boy just opened it." }], choices: ["He loves it", "He is disappointed but polite", "He is angry", "He is scared"], correct: 1, ai: { choice: 0, reasoning: "The grandmother is smiling. Gift giving is a positive social interaction. Therefore, the boy is happy.", correct: false }, analysis: "The AI relied on the general sentiment of 'gift giving'. Humans recognize the 'polite face' nuance." },
+            { level: 3, title: "Hard: The Aftermath", emojis: "🎂 👧😢 🎈🔴", question: "Why is the girl crying?", clues: [{ id: 1, label: "Girl's Face", info: "Tears streaming down." }, { id: 2, label: "Red Balloon", info: "Floating in the corner." }, { id: 3, label: "Boy (Hidden)", info: "Boy leaving the room quickly." }, { id: 4, label: "Table", info: "Three cups on the table." }], choices: ["She hates cake", "Someone popped her balloon", "She was bullied/teased", "She is happy crying"], correct: 2, ai: { choice: 3, reasoning: "Red balloons indicate celebration. Crying can occur during extreme joy. Scene classification: Happy.", correct: false }, analysis: "The AI prioritized the 'balloon' (object) over the micro-sequence of the boy leaving (social context)." }
+        ],
+
+        // --- THEME 1: IMPLICIT NORMS (Subway Argument Scene) ---
+        1: [
+            { level: 1, title: "Easy: Subway Noise", emojis: "🚇 🎧 🗣️", question: "Why is the woman annoyed?", clues: [{ id: 1, label: "Woman's Face", info: "Frowning, eyes closed." }, { id: 2, label: "Location", info: "It is a quiet section of a subway car." }, { id: 3, label: "Man's Action", info: "Speaking loudly on the phone." }, { id: 4, label: "Time", info: "7:00 AM." }], choices: ["She missed her stop", "The man is being too loud", "The music is bad", "She's tired"], correct: 1, ai: { choice: 1, reasoning: "High volume speech detected in a quiet zone. Direct cause of annoyance.", correct: true }, analysis: "Basic understanding of 'quiet zones' is shared." },
+            { level: 2, title: "Intermediate: The Line", emojis: "🚶‍♀️ 🚪 🧳", question: "What is the implied social rule violated?", clues: [{ id: 1, label: "Position", info: "A man is blocking the train doors." }, { id: 2, label: "Luggage", info: "Man has large, heavy bags." }, { id: 3, label: "Timing", info: "It's rush hour, doors are opening." }, { id: 4, label: "Signage", info: "No explicit 'Do not block doors' sign is visible." }], choices: ["No eating rule", "Stand aside for exiting rule", "No heavy luggage rule", "No eye contact rule"], correct: 1, ai: { choice: 0, reasoning: "No explicit rule is shown (clue 4). I cannot deduce violation based on implicit understanding.", correct: false }, analysis: "AI struggled without explicit written rules, failing to understand the <strong>implicit norm</strong> of transit etiquette." },
+            { level: 3, title: "Hard: Seating", emojis: "👵 💼 🧍", question: "Why didn't the young person give up their seat?", clues: [{ id: 1, label: "Elderly Woman", info: "Standing, holding a cane." }, { id: 2, label: "Young Person", info: "Has headphones on, eyes closed." }, { id: 3, label: "Personal Space", info: "The young person's bag is next to them." }, { id: 4, label: "Observation", info: "The young person looks asleep." }], choices: ["They are entitled", "They genuinely didn't notice", "They are saving the seat", "They dislike old people"], correct: 1, ai: { choice: 0, reasoning: "Violation of courtesy norms (elderly priority). Most probable cause is social deviance ('entitled').", correct: false }, analysis: "Humans understand that subtle non-verbal cues (headphones/sleeping) often precede social norm violations, making lack of awareness (Theory of Mind) more likely than malice (Implicit Norm)." }
+        ],
+
+        // --- THEME 2: CULTURAL CONTEXT (Cross-Cultural Dining Scene) ---
+        2: [
+            { level: 1, title: "Easy: Chopsticks", emojis: "🍜 🥢 ❓", question: "What is the common meaning of vertical chopsticks?", clues: [{ id: 1, label: "Table Setting", info: "Asian noodle bowl." }, { id: 2, label: "Position", info: "Chopsticks sticking upright in the rice/noodles." }, { id: 3, label: "Observer", info: "Nearby diner looks uncomfortable." }, { id: 4, label: "Time", info: "During the meal." }], choices: ["A sign of respect", "A way to keep them clean", "It symbolizes death/offerings", "It means the food is bad"], correct: 2, ai: { choice: 1, reasoning: "Analysis shows chopsticks are vertical; this prevents them from touching the table. Functionally, this keeps them clean.", correct: false }, analysis: "The AI chose the technically plausible function, ignoring the universal <strong>cultural context</strong> (association with incense/funeral rituals)." },
+            { level: 2, title: "Intermediate: Business Lunch", emojis: "👔 💼 🤝", question: "Why did the Japanese businessman bow low?", clues: [{ id: 1, label: "Action", info: "Deep, long bow." }, { id: 2, label: "Status", info: "Bowing to an older, higher-status CEO." }, { id: 3, label: "Timing", info: "After a verbal agreement was made." }, { id: 4, label: "Westerner", info: "The Western CEO only offered a handshake." }], choices: ["He made a mistake", "It shows extreme gratitude/respect", "He is signaling the end of the negotiation", "He is injured"], correct: 1, ai: { choice: 3, reasoning: "The deep angle suggests potential instability or distress. I will flag it as 'injured'.", correct: false }, analysis: "AI analyzed the <strong>physical angle</strong> over the <strong>cultural context</strong> of social hierarchy and respect." },
+            { level: 3, title: "Hard: Cheers", emojis: "🍻 🥂 👁️", question: "Why is one group drinking lower than the other?", clues: [{ id: 1, label: "Group A", info: "Holding their glasses higher." }, { id: 2, label: "Group B", info: "Holding their glasses deliberately lower." }, { id: 3, label: "Age", info: "Group B is younger than Group A." }, { id: 4, label: "Tone", info: "The mood is joyful, not competitive." }], choices: ["They have less alcohol", "It's a way to show humility to elders/seniors", "They are trying to spill the drinks", "They are weaker"], correct: 1, ai: { choice: 0, reasoning: "The lower glass physically contains less space for liquid. Must be related to volume.", correct: false }, analysis: "AI focused on volume/physics, missing the <strong>cultural context</strong> of respecting elders by keeping one's cup below theirs." }
+        ],
+
+        // --- THEME 3: COUNTERFACTUAL THINKING ("What if...") ---
+        3: [
+            { level: 1, title: "Easy: Lost Keys", emojis: "🔑 🚪 🌧️", question: "What would have happened if they left earlier?", clues: [{ id: 1, label: "Object", info: "Keys left on the kitchen counter." }, { id: 2, label: "Weather", info: "Heavy rain started 5 minutes ago." }, { id: 3, label: "Person", info: "Standing outside, locked out, wet." }, { id: 4, label: "Time", info: "They are running late." }], choices: ["They would be dry", "They would still be locked out", "They would have forgotten their phone", "They would have been on time"], correct: 3, ai: { choice: 3, reasoning: "The scenario focuses on lateness. If they left earlier, they would be on time. Direct logical outcome.", correct: true }, analysis: "Simple counterfactuals where outcome is linear and direct are easy for both." },
+            { level: 2, title: "Intermediate: The Collision", emojis: "🚗 🛑 ⚡", question: "If the red car hadn't run the light, what would the consequence be?", clues: [{ id: 1, label: "Action", info: "Red car ran a stop light." }, { id: 2, label: "Result", info: "A minor fender-bender with the blue car." }, { id: 3, label: "Witness", info: "An ambulance was 3 blocks away." }, { id: 4, label: "Road", info: "The road was otherwise empty." }], choices: ["A major pile-up", "They would have been delayed anyway", "No collision would have occurred", "The ambulance would have been blocked"], correct: 2, ai: { choice: 3, reasoning: "A crash causes a blockage. No crash means no blockage. The ambulance is near. Therefore, the ambulance would have been blocked.", correct: false }, analysis: "The AI prioritized the tertiary effect (<strong>ambulance blockage</strong>) over the primary <strong>counterfactual</strong> cause-and-effect (no light run = no crash)." },
+            { level: 3, title: "Hard: The Job", emojis: "📧 ✍️ 💸", question: "If he hadn't negotiated the salary, how would he feel now?", clues: [{ id: 1, label: "Action", info: "He successfully negotiated a 10% raise." }, { id: 2, label: "Result", info: "He feels great and respected." }, { id: 3, label: "Colleague", info: "A colleague later revealed his salary was already high." }, { id: 4, label: "History", info: "He is generally risk-averse." }], choices: ["Happy, because the salary was high anyway", "Regretful and frustrated about leaving money on the table", "He would be fired", "He would feel neutral"], correct: 1, ai: { choice: 0, reasoning: "The salary was already high. Not negotiating changes nothing about the high value. Result: Happy.", correct: false }, analysis: "The AI failed the <strong>Counterfactual</strong> test. Humans understand that the feeling of success (Agency) is often more important than the objective result (Money), leading to potential regret." }
+        ],
+
+        // --- THEME 4: COMMON SENSE (Study Group Fight) ---
+        4: [
+            { level: 1, title: "Easy: The Mess", emojis: "📚 ☕ 😡", question: "Who messed up the study area?", clues: [{ id: 1, label: "Object 1", info: "Coffee spilled on a textbook." }, { id: 2, label: "Object 2", info: "Empty coffee cup knocked over next to Guy A." }, { id: 3, label: "Guy B's Hand", info: "Pointing angrily at Guy A." }, { id: 4, label: "Guy A's Shirt", info: "Dry and clean." }], choices: ["Guy A", "Guy B", "A random pet", "No one, it was the wind"], correct: 0, ai: { choice: 0, reasoning: "The cup is next to Guy A. Proximity suggests involvement. High probability.", correct: true }, analysis: "Simple proximity and evidence (cup location) determine the cause." },
+            { level: 2, title: "Intermediate: The Door", emojis: "🚪 🥶 🚶", question: "Why is the study room cold?", clues: [{ id: 1, label: "Temperature", info: "Visible steam from breath." }, { id: 2, label: "Door", info: "Slightly ajar." }, { id: 3, label: "Time", info: "It is January." }, { id: 4, label: "Heater", info: "Heater is visibly off." }], choices: ["The heater is broken", "The open door let the cold winter air in", "The building has bad insulation", "It is haunted"], correct: 1, ai: { choice: 3, reasoning: "The heater is off (Clue 4). A cold room with an off heater is the logical reason for cold. Room classification: Cold.", correct: false }, analysis: "AI prioritized the tertiary cause (Heater Off) over the primary <strong>Common Sense</strong> factor of an open door during the cold month of January." },
+            { level: 3, title: "Hard: The Pencil", emojis: "✏️ 🤬 😭", question: "Why is the student crying over the broken pencil?", clues: [{ id: 1, label: "Pencil", info: "The only pencil they own is now snapped." }, { id: 2, label: "Exam", info: "They are taking a high-stakes written exam right now." }, { id: 3, label: "Friend", info: "No one else has a spare pencil." }, { id: 4, label: "Cost", info: "The pencil is inexpensive." }], choices: ["They are generally sensitive", "It was a gift", "The broken pencil prevents them from finishing the critical exam", "They are angry at the person who broke it"], correct: 2, ai: { choice: 3, reasoning: "Negative emotional response detected. Cause must be external (anger at the culprit).", correct: false }, analysis: "AI missed the <strong>Common Sense</strong> fact that a simple object's value is dramatically increased when it becomes a point of failure for a high-stakes task (the exam)." }
+        ]
+    };
+
+    // --- GAME STATE & CONTROL ---
+    let currentTheme = 0;
+    let currentLevelIndex = 0;
+    let selectedClues = [];
+    let playerScore = 0;
+    let aiScore = 0;
+
+    const screens = {
+        start: document.getElementById('screen-start'),
+        menu: document.getElementById('screen-menu'),
+        game: document.getElementById('screen-game'),
+        result: document.getElementById('screen-result'),
+        end: document.getElementById('screen-end')
+    };
+
+    // --- INITIALIZATION ---
+    function init() {
+        const list = document.getElementById('theme-list');
+        themes.forEach(t => {
+            const btn = document.createElement('button');
+            btn.className = 'theme-btn';
+            btn.innerHTML = `<span>${t.icon} ${t.title}</span> <span>➡️</span>`;
+            btn.onclick = () => startGame(t.id);
+            list.appendChild(btn);
+        });
+        
+        document.getElementById('btn-start-game').addEventListener('click', () => switchScreen('menu'));
+
+        switchScreen('start'); // Start at the new start screen
+    }
+
+    function startGame(themeId) {
+        currentTheme = themeId;
+        currentLevelIndex = 0;
+        playerScore = 0;
+        aiScore = 0;
+        switchScreen('game');
+        loadLevel();
+    }
+
+    function loadLevel() {
+        // Reset State
+        selectedClues = [];
+        document.getElementById('btn-confirm-clues').disabled = true;
+        document.getElementById('phase-clues').classList.remove('hidden');
+        document.getElementById('phase-deduction').classList.add('hidden');
+        
+        // Update Progress
+        const totalLevels = gameData[currentTheme].length;
+        document.getElementById('progress-fill').style.width = `${((currentLevelIndex) / totalLevels) * 100}%`;
+
+        const levelData = gameData[currentTheme][currentLevelIndex];
+        
+        // Render Content
+        document.getElementById('level-title').innerText = `${themes[currentTheme].title}: ${levelData.title}`;
+        document.getElementById('scene-emojis').innerText = levelData.emojis;
+        document.getElementById('scene-question').innerText = `Question: ${levelData.question}`;
+
+        // Render Clues
+        const clueContainer = document.getElementById('clue-container');
+        clueContainer.innerHTML = '';
+        levelData.clues.forEach(clue => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-clue';
+            btn.innerText = `🔍 ${clue.label}`;
+            btn.onclick = () => toggleClue(btn, clue);
+            clueContainer.appendChild(btn);
+        });
+
+        document.getElementById('btn-confirm-clues').onclick = revealClues;
+    }
+
+    function toggleClue(btn, clue) {
+        if (selectedClues.includes(clue)) {
+            selectedClues = selectedClues.filter(c => c !== clue);
+            btn.classList.remove('selected');
+        } else {
+            if (selectedClues.length < 2) {
+                selectedClues.push(clue);
+                btn.classList.add('selected');
+            }
+        }
+        document.getElementById('btn-confirm-clues').disabled = selectedClues.length !== 2;
+    }
+
+    function revealClues() {
+        document.getElementById('phase-clues').classList.add('hidden');
+        document.getElementById('phase-deduction').classList.remove('hidden');
+        
+        // Unfold Clues
+        const display = document.getElementById('revealed-clues');
+        display.innerHTML = selectedClues.map(c => `* <strong>${c.label}</strong>: ${c.info}`).join('<br>');
+
+        // Render Choices
+        const choicesContainer = document.getElementById('choices-container');
+        choicesContainer.innerHTML = '';
+        const levelData = gameData[currentTheme][currentLevelIndex];
+        
+        levelData.choices.forEach((choice, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-choice';
+            btn.innerText = `${["A","B","C","D"][index]}) ${choice}`;
+            btn.onclick = () => submitAnswer(index);
+            choicesContainer.appendChild(btn);
+        });
+    }
+
+    function submitAnswer(playerChoiceIndex) {
+        const levelData = gameData[currentTheme][currentLevelIndex];
+        const isCorrect = playerChoiceIndex === levelData.correct;
+        
+        if (isCorrect) playerScore++;
+        if (levelData.ai.correct) aiScore++;
+
+        showResults(playerChoiceIndex, levelData);
+        if (isCorrect) { playSound(soundWin); } else { playSound(soundFail); }
+    }
+
+    function showResults(playerIdx, data) {
+        switchScreen('result');
+        
+        // Human Result
+        document.getElementById('human-reasoning').innerHTML = `You chose: "<strong>${data.choices[playerIdx]}</strong>"`;
+        document.getElementById('human-score-indicator').innerHTML = playerIdx === data.correct 
+            ? `<span style="color:var(--human-color); font-weight: bold;">✅ +1 Point (Correct)</span>` 
+            : `<span style="color:var(--ai-color); font-weight: bold;">❌ 0 Points (Incorrect)</span>`;
+
+        // AI Result
+        document.getElementById('ai-reasoning').innerHTML = `AI chose: "<strong>${data.choices[data.ai.choice]}</strong>"<br><br><em>AI Logic: "${data.ai.reasoning}"</em>`;
+        document.getElementById('ai-score-indicator').innerHTML = data.ai.correct
+            ? `<span style="color:var(--human-color); font-weight: bold;">✅ AI +1 Point</span>` 
+            : `<span style="color:var(--ai-color); font-weight: bold;">❌ AI Failed</span>`;
+
+        // Analysis
+        document.getElementById('analysis-text').innerText = data.analysis;
+
+        // Button logic
+        const nextBtn = document.getElementById('btn-next-level');
+        if (currentLevelIndex < gameData[currentTheme].length - 1) {
+            nextBtn.innerText = "Next Level ➡️";
+            nextBtn.onclick = () => {
+                currentLevelIndex++;
+                switchScreen('game');
+                loadLevel();
+            };
+        } else {
+            nextBtn.innerText = "Finish Case 🏁";
+            nextBtn.onclick = showFinalScore;
+        }
+    }
+
+    function showFinalScore() {
+        switchScreen('end');
+        document.getElementById('final-human-score').innerText = playerScore;
+        document.getElementById('final-ai-score').innerText = aiScore;
+        
+        const verdict = document.getElementById('final-verdict');
+        const icon = document.getElementById('final-verdict-icon');
+        const badges = document.getElementById('badge-container');
+        
+        // Populate Takeaway
+        const themeId = currentTheme;
+        const takeaway = finalTakeaways[themeId];
+        document.getElementById('takeaway-title').innerHTML = `💡 ${takeaway.title} Takeaway`;
+        document.getElementById('takeaway-text').innerHTML = takeaway.text.replace(/\*\*/g, '<strong>');
+
+        // Win Condition
+        if (playerScore > aiScore) {
+            verdict.innerText = "Case Won! Human Intuition Prevails! 🧠";
+            verdict.style.color = "var(--human-color)";
+            icon.innerText = "🏆";
+            badges.innerHTML = `<div class="badge">🥇 Badge: Master of ${themes[currentTheme].title}</div>`; 
+        } else if (playerScore < aiScore) {
+            verdict.innerText = "Case Lost! The AI was 'Lucky' This Time. 🤖";
+            verdict.style.color = "var(--ai-color)";
+            icon.innerText = "💔";
+            badges.innerHTML = `<p style="font-size: 0.9em; color: #555;">The AI wins if it "luckily" beats the human.</p>`;
+        } else {
+            verdict.innerText = "It's a Draw! Time for a rematch.";
+            verdict.style.color = "var(--accent)";
+            icon.innerText = "🤝";
+            badges.innerHTML = ``;
+        }
+    }
+
+    function switchScreen(id) {
+        Object.values(screens).forEach(s => s.classList.add('hidden'));
+        screens[id].classList.remove('hidden');
+
+        // Show/Hide Menu Button based on screen
+        if (id === 'game' || id === 'result') {
+            document.getElementById('btn-go-to-menu').classList.remove('hidden');
+        } else {
+            document.getElementById('btn-go-to-menu').classList.add('hidden');
+        }
+    }
+
+    function confirmGoToMenu() {
+        if (confirm("Are you sure you want to abandon the current case? All progress will be lost.")) {
+            // Reset state and switch to start screen
+            currentTheme = 0;
+            currentLevelIndex = 0;
+            playerScore = 0;
+            aiScore = 0;
+            switchScreen('start'); 
+        }
+    }
+
+    // Run
+    init();
+
+</script>
+</body>
+</html>
